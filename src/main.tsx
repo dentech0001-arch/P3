@@ -1,6 +1,10 @@
+import { day, pretty, pupils, kelas, useSession } from "./shared";
+import { Extracurricular } from "./ekskul/Extracurricular";
+import { initialClubs, type Club } from "./ekskul/data";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  Trophy,
   LayoutDashboard,
   FilePlus,
   Files,
@@ -41,18 +45,6 @@ const names = [
   "Agus Wijaya",
   "Dian Sari",
 ];
-const pupils = [
-  "Raka Pratama",
-  "Nadia Putri",
-  "Bima Saputra",
-  "Alya Maharani",
-  "Fajar Akbar",
-  "Intan Sari",
-  "Dimas Wijaya",
-  "Sinta Dewi",
-  "Arif Nugraha",
-];
-const kelas = (i: number) => ["VII A", "VIII B", "IX A"][i % 3];
 const rules = [
   "Terlambat masuk sekolah",
   "Atribut tidak lengkap",
@@ -61,17 +53,6 @@ const rules = [
   "Berkelahi",
 ];
 const statuses = ["Menunggu verifikasi", "Terverifikasi", "Selesai", "Ditolak"];
-const day = (ago = 0) => {
-  const d = new Date();
-  d.setDate(d.getDate() - ago);
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, "0"),
-    String(d.getDate()).padStart(2, "0"),
-  ].join("-");
-};
-const pretty = (date: string) =>
-  new Date(date + "T12:00").toLocaleDateString("id-ID", { dateStyle: "long" });
 type Report = {
   id: number;
   student: number;
@@ -100,19 +81,8 @@ const seed: Report[] = [
   points: [5, 5, 15][i % 3],
   action: i === 2 || i === 4 ? "Pembinaan bersama wali kelas selesai." : "",
 }));
-function useSession<T>(key: string, initial: T): [T, (next: T) => void] {
-  const [value, set] = useState<T>(
-    () => JSON.parse(sessionStorage.getItem(key) ?? "null") ?? initial,
-  );
-  return [
-    value,
-    (next) => {
-      sessionStorage.setItem(key, JSON.stringify(next));
-      set(next);
-    },
-  ];
-}
 function App() {
+  const [clubs, setClubs] = useSession<Club[]>("clubs", initialClubs);
   const [reports, save] = useSession("reports", seed);
   const [weights, setWeights] = useSession("weights", [5, 5, 15, 25, 50]);
   const [role, switchRole] = useSession("role", 0);
@@ -248,6 +218,7 @@ function App() {
           {!parent && nav("Rekap Poin", ChartColumn)}
           <h4>Informasi sekolah</h4>
           {nav(data, Users)}
+          {nav("Ekstrakurikuler", Trophy)}
           {nav("Tata Tertib", BookOpen)}
           <h4>Akun</h4>
           {nav("Profil Saya", UserCircle)}
@@ -336,6 +307,15 @@ function App() {
                   ) : (
                     <>
                       {shortcut(data, Users, students.length)}
+                      {shortcut(
+                        "Ekstrakurikuler",
+                        Trophy,
+                        role === 3
+                          ? clubs.filter((c) =>
+                              c.members.some((i) => students.includes(i)),
+                            ).length
+                          : clubs.length,
+                      )}
                       {shortcut("Tata Tertib", BookOpen, rules.length)}
                       {shortcut("Laporan", Files, visible.length)}
                       {shortcut(
@@ -356,6 +336,15 @@ function App() {
                   Dasbor <ArrowRight />
                 </button>
               </h2>
+              {page === "Ekstrakurikuler" && (
+                <Extracurricular
+                  clubs={clubs}
+                  setClubs={setClubs}
+                  students={students}
+                  canEdit={role === 0 || admin}
+                  canExport={role === 0 || admin || role === 4}
+                />
+              )}
               {page === "Ganti Peran" && (
                 <>
                   <p>Pilih akun demo. Gunakan data fiktif saja.</p>
